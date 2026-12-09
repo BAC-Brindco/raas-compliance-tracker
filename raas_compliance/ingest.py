@@ -17,6 +17,7 @@ from . import refs
 from .adapters.base import Adapter, Candidate, Detail
 from .http import Http, RobotsDisallowed, SharedHostBusy
 from .vendor.events_bot.fetch import FetchError
+from .vendor.events_bot.fetch import FetchError
 
 log = structlog.get_logger()
 
@@ -49,6 +50,27 @@ class Ctx:
     db: object | None          # raas_compliance.db.Database, or None for a dry parse run
     dry_run: bool = True
     max_details: int = 200     # per source per run, so one bad day cannot hammer a host
+    browser: bool = False      # Playwright allowed for this run (MCA and e-Gazette only, rule 5)
+
+
+def _listing(ctx: Ctx, a: Adapter, chunk: str, url: str, kw: dict, conditional: bool) -> bytes | None:
+    """Listing bytes for one chunk, or None when not modified. A chunk that asks for the browser goes to
+    Playwright when this run allows it, else to the adapter's plain-client walk of the same form chain.
+    Either way the bytes are archived before parsing (rule 5)."""
+    if "browser" in kw:
+        if ctx.browser:
+            from .browser import render
+            content = render(url, **kw["browser"])
+            ctx.http.store.put(content)
+            return content
+        walk = getattr(a, "http_listing", None)
+        if walk is None:
+            raise RuntimeError(f"{a.id} needs the browser step and has no plain-client fallback")
+        ministry, ym = chunk.split(":", 1)
+        y, m = ym.split("-")
+        return walk(ctx.http, ministry, int(m), int(y))
+    res = ctx.http.fetch(url, source=a.id, expect=a.listing_expect, conditional=conditional, **kw)
+    return None if res.not_modified else res.content
 
 
 def _known(ctx: Ctx, a: Adapter, c: Candidate) -> bool:
@@ -74,13 +96,13 @@ def fetch_detail(ctx: Ctx, a: Adapter, c: Candidate) -> tuple[Detail | None, str
     url = a.detail_url(c)
     if not url:
         return None, None, None
-    res = ctx.http.get(url, source=a.id, expect=a.detail_expect(c), conditional=False)
+    res = ctx.http.get(url, source=a.id, expect=a.detail_expect(c), conditional=False, headers=a.detail_headers(c))
     d = a.parse_detail(res.content, c, res.headers.get("content-type"))
     sha = key = None
     if res.content[:4] == b"%PDF":
         sha, key = res.sha256, res.headers.get("x-storage-key")
     if d.pdf_url and d.pdf_url != url:
-        pdf = ctx.http.get(d.pdf_url, source=a.id, expect="pdf", conditional=False)
+        pdf = ctx.http.get(d.pdf_url, source=a.id, expect="pdf", conditional=False, headers=a.detail_headers(c))
         pd = a.parse_detail(pdf.content, c, pdf.headers.get("content-type"))
         sha, key = pdf.sha256, pdf.headers.get("x-storage-key")
         d = Detail(text=pd.text, pages=pd.pages, pdf_url=d.pdf_url, ref_raw=d.ref_raw or pd.ref_raw,
@@ -98,10 +120,10 @@ def run_register(ctx: Ctx, a: Adapter, since: date | None = None, backfill: bool
             continue
         chunk_new = 0
         try:
-            res = ctx.http.fetch(url, source=a.id, expect=a.listing_expect, conditional=not backfill and not kw, **kw)
-            if res.not_modified:
+            content = _listing(ctx, a, chunk, url, kw, conditional=not backfill and not kw)
+            if content is None:
                 continue
-            cands = [c for c in a.parse_listing(res.content, url) if a.keep(c)]
+            cands = [c for c in a.parse_listing(content, url) if a.keep(c)]
             if len(cands) < a.health.min_items and not backfill:
                 raise FetchError(url, "parse", f"listing parsed to {len(cands)} rows (min {a.health.min_items})")
             r.listed += len(cands)
@@ -152,6 +174,8 @@ def run_snapshot(ctx: Ctx, a: Adapter) -> SourceResult:
         try:
             res = ctx.http.get(t.url, source=a.id, expect=t.expect, conditional=False)
             x = pdf_text(res.content) if res.content[:4] == b"%PDF" else html_text(res.content, t.selector)
+            if t.must_contain and "".join(t.must_contain.split()).lower() not in "".join(x.text.split()).lower():
+                raise FetchError(t.url, "wrong_page", f"{t.must_contain} is not on the page", 200)
             r.listed += 1
             upd = a.updated_as_on(x.text)
             prev = ctx.db.last_snapshot(t.url) if ctx.db is not None else None

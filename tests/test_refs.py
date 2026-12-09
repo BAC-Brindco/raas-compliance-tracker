@@ -85,3 +85,20 @@ def test_noref_key():
 def test_fy_of():
     assert refs.fy_of(date(2026, 3, 31)) == "2025-26"
     assert refs.fy_of(date(2026, 4, 1)) == "2026-27"
+
+
+@pytest.mark.parametrize("raw,issuer,expected", [
+    ("NCL/CMPT/73996", None, "NSE/CMPT/73996"),
+    ("NSDL/SPEED-E/POLICY/2026/10", None, "NSDL/SPEED-E/POLICY/2026/10"),
+    ("NSDL/POLICY/DDP/2022/3", None, "NSDL/POLICY/DDP/2022/3"),
+    ("135/ BP/ 123/ 2025-26", "AMFI", "AMFI/135/BP/123/2025-26"),
+    ("NICCL/CLR/12", None, "NSEIX NICCL/CLR/12"),
+    ("20221130-7", "INX", "INX 20221130-7"),
+    ("FR Doc. C1-2024-25773", None, "FR C1-2024-25773"),
+    ("IR-2026-150", None, "IRS IR-2026-150"),
+    ("T.D. 10012", None, "IRS TD 10012"),
+    ("REG-123456-24", None, "IRS REG-123456-24"),
+    ("Release No. 39-2565", None, "SEC 39-2565"),
+])
+def test_phase_d_patterns(raw, issuer, expected):
+    assert refs.normalise(raw, issuer=issuer) == expected

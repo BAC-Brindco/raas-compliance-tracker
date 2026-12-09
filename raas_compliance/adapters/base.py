@@ -59,6 +59,7 @@ class SnapshotTarget:
     title: str
     expect: str = "html"
     selector: str | None = None
+    must_contain: str | None = None   # the page is the wrong one (moved id, error page) unless this is on it
 
 
 class Adapter:
@@ -85,6 +86,10 @@ class Adapter:
     def detail_url(self, c: Candidate) -> str | None:
         return c.pdf_url or c.url
 
+    def detail_headers(self, c: Candidate) -> dict | None:
+        """Extra request headers for the detail and PDF fetch (MCA needs its e-book page as Referer)."""
+        return None
+
     def detail_expect(self, c: Candidate) -> str:
         u = (self.detail_url(c) or "").lower()
         return "pdf" if u.endswith(".pdf") or c.pdf_url else "html"
@@ -93,7 +98,11 @@ class Adapter:
         from ..textx import html_text, pdf_text
         if content[:4] == b"%PDF":
             x = pdf_text(content)
-            return Detail(text=x.text, pages=x.pages)
+            blank = sum(1 for p in x.text.split("\f") if not p.strip())
+            if blank == x.pages:
+                # Scanned images only. No text is stored: OCR output would not be verbatim (rule 3, FLAGS F-16).
+                return Detail(text=None, pages=x.pages, meta={"no_text_layer": True})
+            return Detail(text=x.text, pages=x.pages, meta={"pages_without_text": blank} if blank else {})
         x = html_text(content)
         return Detail(text=x.text, pages=1)
 
@@ -145,8 +154,12 @@ class Adapter:
             pdf_url=(d.pdf_url if d and d.pdf_url else c.pdf_url), pdf_sha256=pdf_sha, storage_key=storage_key,
             department=c.department, status="draft" if (c.doc_type or self.doc_type).startswith("draft") else "in_force",
             asset_class=list(self.asset_class), entity_type=list(self.entity_type),
-            comment_deadline=d.comment_deadline if d else None, text=d.text if d else None,
-            page_count=d.pages if d else None, meta={**c.meta, **(d.meta if d else {})})
+            comment_deadline=(d.comment_deadline or (find_comment_deadline(d.text)
+                                                      if (c.doc_type or self.doc_type).startswith("draft") else None))
+                             if d else None,
+            text=d.text if d else None,
+            page_count=d.pages if d else None,
+            meta={**c.meta, **(d.meta if d else {}), "issuer": self.issuer})
 
 
 # ---- shared parsing helpers -------------------------------------------------------------------------
@@ -176,6 +189,20 @@ _UPD = re.compile(r"\b(?:Updated\s+(?:as\s+)?on|Last\s+updated\s+on|as\s+on|upda
 
 def find_updated_as_on(text: str) -> date | None:
     for m in _UPD.finditer(text or ""):
+        d = parse_date(m.group(1))
+        if d:
+            return d
+    return None
+
+
+_DEADLINE = re.compile(r"comments?[^.]{0,160}?\b(?:on\s+or\s+before|latest\s+by|not\s+later\s+than|by|till|until|before)\s+"
+                       r"(\w+\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+\w+,?\s+\d{4}|\d{1,2}[./-]\d{1,2}[./-]\d{4})",
+                       re.I | re.S)
+
+
+def find_comment_deadline(text: str) -> date | None:
+    """Comment deadline printed in a consultation paper or draft ('comments ... on or before 7 January 2027')."""
+    for m in _DEADLINE.finditer((text or "")[:15000]):
         d = parse_date(m.group(1))
         if d:
             return d

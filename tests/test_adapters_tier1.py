@@ -135,7 +135,7 @@ def test_ifsca_feed_keeps_rule_making_types_only():
 
 def test_ifsca_detail_pdf_link():
     pdf = gov.ifsca_pdf(read("gov/ifsca_circ_detail.html"))
-    assert pdf.startswith("https://ifsca.gov.in/CommonDirect/GetFileView?id=") and pdf.endswith(".pdf")
+    assert pdf.startswith("https://ifsca.gov.in/CommonDirect/ViewFile?id=") and pdf.endswith(".pdf")
 
 
 def test_fiu_downloads_and_orders():

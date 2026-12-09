@@ -13,6 +13,7 @@ bot-page rejection, archive-before-parse) this adds:
 """
 from __future__ import annotations
 
+import os
 import time
 import urllib.robotparser
 from dataclasses import dataclass, field
@@ -43,6 +44,12 @@ class HostRule:
     gap: float = 1.1
     impersonate: bool = False
     shared: bool = False          # events_bot polls this host too
+    user_agent: str | None = None  # declared UA for hosts that ask for one (sec.gov), never with contact details
+
+
+def _ua(r: dict) -> str | None:
+    env = r.get("user_agent_env")
+    return (os.environ.get(env) if env else None) or r.get("user_agent")
 
 
 @dataclass
@@ -59,7 +66,7 @@ class HostPolicy:
             shared = bool(r.get("shared", False))
             gap = float(r.get("gap", pol.shared_gap if shared else pol.default_gap))
             pol.rules[host.lower()] = HostRule(gap=max(gap, 1.0), impersonate=bool(r.get("impersonate", False)),
-                                               shared=shared)
+                                               shared=shared, user_agent=_ua(r))
         return pol
 
     def rule(self, host: str) -> HostRule:
@@ -151,6 +158,7 @@ class Http:
         self._last: dict[str, float] = {}
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
         self.requests = 0
+        self.robots_reason = ""
 
     def _robots_ok(self, url: str) -> bool:
         if not self.check_robots:
@@ -158,19 +166,43 @@ class Http:
         p = urlparse(url)
         base = f"{p.scheme}://{p.netloc}"
         if base not in self._robots:
+            # Same client, fingerprint and UA as the real requests: a WAF 403 to a plain client must not read as
+            # "no robots.txt". 404/410, or a 200 HTML soft 404, means no rules. 401/403/429/5xx (WAF blocks,
+            # challenge pages) mean unknown, and unknown is treated as disallowed (rule 5).
+            rule = self.policy.rule(p.netloc)
+            h = {"User-Agent": rule.user_agent} if rule.user_agent else {}
             rp = urllib.robotparser.RobotFileParser()
             try:
-                r = self.fetcher.client.get(base + "/robots.txt", timeout=15)
-                self._last[p.netloc.lower()] = time.monotonic()
-                if r.status_code == 200 and "html" not in r.headers.get("content-type", "").lower():
-                    rp.parse(r.text.splitlines())
-                    self._robots[base] = rp
+                if rule.impersonate:
+                    r = self.fetcher._impersonated("GET", base + "/robots.txt", h, None)
+                    status, ctype, body = r.status_code, r.headers.get("content-type", ""), r.content
                 else:
-                    self._robots[base] = None
-            except httpx.HTTPError:
-                self._robots[base] = None
+                    r = self.fetcher.client.get(base + "/robots.txt", headers=h, timeout=15)
+                    status, ctype, body = r.status_code, r.headers.get("content-type", ""), r.content
+                self.requests += 1
+                self._last[p.netloc.lower()] = time.monotonic()
+                if status == 200 and "html" not in ctype.lower():
+                    rp.parse(body.decode("utf-8", "replace").splitlines())
+                    self._robots[base] = rp
+                elif status in (404, 410) or status == 200:
+                    # 200 with an HTML page is a soft 404 (common on .gov.in): there is no robots.txt
+                    self._robots[base] = "allow"
+                else:
+                    self._robots[base] = f"robots.txt unreadable (HTTP {status})"
+            except Exception as e:  # noqa: BLE001  httpx and curl_cffi raise different trees
+                self._robots[base] = f"robots.txt unreadable ({type(e).__name__})"
         rp = self._robots[base]
-        return True if rp is None else rp.can_fetch(USER_AGENT, url)
+        if rp == "allow":
+            return True
+        if isinstance(rp, str):
+            self.robots_reason = rp
+            return False
+        ua = self.policy.rule(p.netloc).user_agent or USER_AGENT
+        return rp.can_fetch(ua, url)
+
+    def _why_blocked(self) -> str:
+        r, self.robots_reason = self.robots_reason or "robots.txt disallows", ""
+        return r
 
     def get(self, url: str, *, source: str, expect: str = "any", conditional: bool = True,
             archive: bool = True, headers: dict | None = None, json_body: dict | None = None) -> FetchResult:
@@ -179,7 +211,9 @@ class Http:
         if rule.shared and self.gate is not None and not self.gate.wait_idle():
             raise SharedHostBusy(f"events_bot busy, shared host {host} skipped this run")
         if not self._robots_ok(url):
-            raise RobotsDisallowed(f"robots.txt disallows {url}")
+            raise RobotsDisallowed(f"{self._why_blocked()} {url}")
+        if rule.user_agent:
+            headers = {"User-Agent": rule.user_agent, **(headers or {})}
         gap = time.monotonic() - self._last.get(host, 0.0)
         if gap < rule.gap:
             time.sleep(rule.gap - gap)
@@ -210,7 +244,9 @@ class Http:
         if rule.shared and self.gate is not None and not self.gate.wait_idle():
             raise SharedHostBusy(f"events_bot busy, shared host {host} skipped this run")
         if not self._robots_ok(url):
-            raise RobotsDisallowed(f"robots.txt disallows {url}")
+            raise RobotsDisallowed(f"{self._why_blocked()} {url}")
+        if rule.user_agent:
+            headers = {"User-Agent": rule.user_agent, **(headers or {})}
         gap = time.monotonic() - self._last.get(host, 0.0)
         if gap < rule.gap:
             time.sleep(rule.gap - gap)

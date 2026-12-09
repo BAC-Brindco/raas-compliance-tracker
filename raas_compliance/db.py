@@ -46,7 +46,11 @@ class Database:
             v = f.name.split("_", 1)[0]
             if v in have:
                 continue
-            self.conn.execute(f.read_text(encoding="utf-8"))
+            try:
+                self.conn.execute(f.read_text(encoding="utf-8"))
+            except psycopg.errors.InsufficientPrivilege as e:
+                raise SystemExit(f"{f.name} is not applied and this login cannot apply it ({e.diag.message_primary}). "
+                                 "Migrations are applied by the database owner.") from None
             applied.append(f.name)
         return applied
 

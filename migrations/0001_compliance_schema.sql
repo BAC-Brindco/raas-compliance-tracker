@@ -314,6 +314,12 @@ create table if not exists compliance.schema_migrations (
   applied_at timestamptz not null default now()
 );
 alter table compliance.schema_migrations enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'compliance' and tablename = 'schema_migrations' and policyname = 'app_read') then
+    create policy app_read on compliance.schema_migrations for select to compliance_app using (true);
+  end if;
+end $$;
+grant select on compliance.schema_migrations to compliance_app;
 insert into compliance.schema_migrations (version) values ('0001') on conflict do nothing;
 
 commit;

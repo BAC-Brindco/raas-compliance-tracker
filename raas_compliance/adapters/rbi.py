@@ -130,7 +130,8 @@ class RbiMasterDirections(Adapter):
 
     def snapshot_targets(self):
         return [SnapshotTarget(url=f"{WWW}BS_ViewMasDirections.aspx?id={i}", ref_raw=ref, title=t,
-                               selector="table.td, .tablebg, #doublescroll") for i, ref, t in self.TARGETS]
+                               selector="table.td, .tablebg, #doublescroll", must_contain=ref)
+                for i, ref, t in self.TARGETS]
 
     def own_ref(self, norm):
         return norm.startswith("RBI FED MD")

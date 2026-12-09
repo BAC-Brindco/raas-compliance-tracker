@@ -85,8 +85,12 @@ def parse_ifsca(content: bytes) -> list[Candidate]:
 
 def ifsca_pdf(content: bytes, base_url: str = "https://ifsca.gov.in/") -> str | None:
     s = content.decode("utf-8", "replace")
-    m = re.search(r"""href=['"](/CommonDirect/GetFileView\?[^'"]+)['"]""", s)
-    return absolute(base_url, m.group(1).replace("&amp;", "&")) if m else None
+    # GetFileView is an HTML viewer around the file. ViewFile with the same query serves the PDF itself.
+    m = re.search(r"""href=['"](/CommonDirect/(?:ViewFile|DownloadFile|GetFileView)\?[^'"]+)['"]""", s)
+    if not m:
+        return None
+    path = re.sub(r"/(?:GetFileView|DownloadFile)\?", "/ViewFile?", m.group(1).replace("&amp;", "&"))
+    return absolute(base_url, path)
 
 
 class Ifsca(Adapter):

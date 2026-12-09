@@ -160,33 +160,43 @@ class SebiCircularsBackfill(SebiLegal):
             yield from super().listing_urls(since, backfill)
 
 
-class SebiFaqs(SebiLegal):
-    """A6: FAQs live under sid=3 (Investor), Advisory/Guidance under the legal section (ssid 96)."""
+class SebiInformalGuidance(SebiLegal):
+    """A6: Informal Guidance is under Enforcement (sid 2, ssid 10, no smid split), checked against js/menu.js
+    on 9 Dec 2026. SEBI FAQs have no listing sub-section in the Legal or Enforcement menus (FLAGS F-18)."""
     id = "sebi_guidance"
     tier = 2
     doc_type = "guidance"
-    ssid = 96
-    subsection_text = "Advisory/Guidance"
+    sid, ssid, smid = 2, 10, 0
+    section_text, subsection_text = "Enforcement", "Informal Guidance"
     health = HealthRule(stale_after_days=365, min_items=3)
 
 
 class SebiEnforcementOrders(SebiLegal):
-    """A7, Tier 3: orders filtered at ingest to the themes the source map names."""
+    """A7, Tier 3: orders filtered at ingest to the themes the source map names. Orders are split by smid:
+    6 is adjudicating officer orders, 2 is whole time member orders (both needed). Other smids are listed
+    in docs/OVERLAP_AUDIT.md."""
     id = "sebi_orders"
     tier = 3
     doc_type = "enforcement_order"
     sid, ssid, smid = 2, 9, 6
     section_text, subsection_text = "Enforcement", "Orders"
     phase = "D"
-    KEYWORDS = re.compile(r"\b(AIF|alternative investment fund|PMS|portfolio manager|FPI|foreign portfolio|"
-                          r"family office|front.?running|insider trading|PIT Regulations)\b", re.I)
+    KEYWORDS = re.compile(r"(AIF|alternative investment fund|PMS|portfolio manager|FPI|foreign portfolio|"
+                          r"family office|front.?running|insider trading|PIT Regulations)", re.I)
     health = HealthRule(stale_after_days=30, min_items=5)
 
     def keep(self, c):
         return bool(self.KEYWORDS.search(c.title))
 
 
-ADAPTERS = [SebiMasterCirculars, SebiRegulations, SebiGazette, SebiCircularsBackfill, SebiFaqs, SebiEnforcementOrders]
+class SebiWtmOrders(SebiEnforcementOrders):
+    id = "sebi_orders_wtm"
+    smid = 2
+    health = HealthRule(stale_after_days=45, min_items=3)
+
+
+ADAPTERS = [SebiMasterCirculars, SebiRegulations, SebiGazette, SebiCircularsBackfill, SebiInformalGuidance,
+            SebiEnforcementOrders, SebiWtmOrders]
 
 
 def sebi_id_of(url: str) -> int | None:

@@ -27,8 +27,8 @@ class Store(Protocol):
 
 
 class FileStore:
-    def __init__(self, root: Path):
-        self.root = root
+    def __init__(self, root: Path | str):
+        self.root = Path(root)
 
     def put(self, content: bytes) -> tuple[str, str]:
         h = sha256(content)

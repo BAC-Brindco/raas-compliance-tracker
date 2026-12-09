@@ -69,18 +69,26 @@ _P = [
     Pattern("ap_dir", re.compile(r"\bA\.\s*P\.\s*\(\s*DIR\s+Series\s*\)\s*Circular\s+No\.?\s*(\d+)", re.I)),
     Pattern("rbi_pr", re.compile(r"\bPress\s+Release\s*:?\s*((?:19|20)\d{2}-(?:19|20)\d{2})/(\d+)", re.I)),
     Pattern("gsr", re.compile(r"\b(G\.?\s?S\.?\s?R\.?|S\.?\s?O\.?)\s*(\d+)\s*(\(\s*E\s*\))?(?=[^\w(]|$)", re.I)),
-    Pattern("gazette_id", re.compile(r"\bCG-[A-Z]{2}-[EW]-\d{8}-\d+\b", re.I)),
-    Pattern("nse", re.compile(r"\bNSE/[A-Z]{2,8}/\d{3,7}\b", re.I)),
+    # The id part is 6 digits. No closing boundary: PDF text can glue a page number on ("-2776822" is 277682 + 2).
+    Pattern("gazette_id", re.compile(r"\bCG-[A-Z]{2}-[EW]-\d{8}-\d{6}", re.I)),
+    # NSE and NSE Clearing share one number series: NCL/CMPT/73996 is NSE/CMPT/73996. The lookahead keeps
+    # NSE/CML/2026/10 (a master circular, year then number) from reading as NSE/CML/2026.
+    Pattern("nse", re.compile(r"\b(?:NSE|NCL)/([A-Z]{2,8})/(\d{3,7})\b(?!/\d)", re.I)),
     Pattern("mcx", re.compile(r"\bMCX(?:CCL)?/[A-Z&\-]+/\d+/(?:19|20)\d{2}\b", re.I)),
-    Pattern("nsdl", re.compile(r"\bNSDL/[A-Z]+/(?:19|20)\d{2}/\d+\b", re.I)),
+    # NSDL/POLICY/2026/191, NSDL/SPEED-E/POLICY/2026/10, NSDL/POLICY/DDP/2022/3
+    Pattern("nsdl", re.compile(r"\bNSDL/[A-Z][A-Z\-]*(?:/[A-Z]+)*/(?:19|20)\d{2}/\d+\b", re.I)),
     Pattern("cdsl", re.compile(r"\bCDSL/[A-Z0-9/\-]+?/(?:19|20)\d{2}/\d+\b", re.I)),
     Pattern("cdsl_dp", re.compile(r"\bDP-?(?:19|20)\d{2}-\d+\b", re.I)),
     Pattern("amfi", re.compile(r"\bAMFI/[A-Z0-9/\-]+?/(?:19|20)\d{2}(?:-\d{2})?\b", re.I)),
     Pattern("ifsca", re.compile(r"\bIFSCA/[A-Z0-9()/\-.]+?/(?:19|20)\d{2}(?:-\d{2})?/\d+\b", re.I)),
     Pattern("fiu", re.compile(r"\bF\.?\s?No\.?\s*(9-\d+/(?:19|20)\d{2}/[A-Z]+/FIU-IND[A-Z0-9/\-]*)", re.I)),
     Pattern("fiu_order", re.compile(r"\bOrder[\s-]+in[\s-]+original\s+No\.?\s*(\d+)/DIR/FIU-IND/((?:19|20)\d{2})", re.I)),
-    Pattern("fr_doc", re.compile(r"\bFR\s+Doc\.?\s*((?:19|20)\d{2}-\d{4,6})\b", re.I)),
-    Pattern("sec_rel", re.compile(r"\bRelease\s+Nos?\.?\s*((?:33|34|IA|IC|40)-\d{4,6})\b", re.I)),
+    # corrections (C1-2024-25773) keep their own key so they never overwrite the original document
+    Pattern("fr_doc", re.compile(r"\bFR\s+Doc\.?\s*((?:C\d-)?(?:19|20)\d{2}-\d{4,6})\b", re.I)),
+    Pattern("sec_rel", re.compile(r"\bRelease\s+Nos?\.?\s*((?:33|34|39|40|IA|IC|AA|BHCA)-\d{4,6})\b", re.I)),
+    Pattern("irs_ir", re.compile(r"\bIR-((?:19|20)\d{2})-(\d{1,4})\b")),
+    Pattern("irs_td", re.compile(r"\bT\.\s?D\.\s*(\d{4,5})\b")),
+    Pattern("irs_reg", re.compile(r"\bREG-(\d{6})-(\d{2})\b")),
     Pattern("irs", re.compile(r"\b(Notice|Rev\.?\s?Proc\.?|Rev\.?\s?Rul\.?|Announcement)\s+((?:19|20)\d{2}-\d+)\b", re.I)),
     Pattern("bill", re.compile(r"\bBill\s+No\.?\s*(\d+)\s+of\s+((?:19|20)\d{2})\b", re.I)),
     Pattern("prid", re.compile(r"\bPRID\s*=?\s*(\d{6,8})\b", re.I)),
@@ -89,16 +97,31 @@ _P = [
     Pattern("pr_no", re.compile(r"\bPR\s+No\.?\s*(\d+)/((?:19|20)\d{2})\b", re.I), issuer="SEBI"),
     Pattern("cbdt", re.compile(r"\b(Circular|Notification)\s+No\.?\s*(\d+)/((?:19|20)\d{2})\b", re.I), issuer="CBDT"),
     Pattern("mca_gc", re.compile(r"\bGeneral\s+Circular\s+No\.?\s*(\d+)/((?:19|20)\d{2})\b", re.I), issuer="MCA"),
-    Pattern("nseix", re.compile(r"\bCircular\s+No\.?\s*:?\s*(?:NSE\s?IX[/\s]?)?(\d+)/((?:19|20)\d{2})\b", re.I), issuer="NSEIX"),
-    Pattern("inx", re.compile(r"\bCircular\s+No\.?\s*:?\s*([A-Z0-9/\-]+/(?:19|20)\d{2}(?:-\d{2})?(?:/\d+)?)", re.I), issuer="INX"),
+    # NSE IX and its clearing house print NSEIFSC/<DEPT>/<N> and NICCL/<DEPT>/<N>. Their "Circular Ref. No: 379/2026"
+    # numbers collide between the two companies, so they are kept in meta only and never used as a key.
+    Pattern("nseix", re.compile(r"\b(NSEIFSC|NICCL)/([A-Z&]+)/(\d+)\b", re.I)),
+    # India INX uses the BSE scheme: <yyyymmdd>-<n>
+    Pattern("inx", re.compile(r"\b((?:19|20)\d{6})-(\d+)\b"), issuer="INX"),
+    # AMFI prints refs without the AMFI/ prefix: 135/BP/123/2025-26, 35P/MEM-COR/12/2024-25
+    Pattern("amfi_bare", re.compile(r"\b(?:135/BP|35P/MEM-COR)/[0-9A-Z\-]+/(?:19|20)\d{2}-\d{2}\b", re.I), issuer="AMFI"),
 ]
 
 
 def _canon(p: Pattern, m: re.Match, when: date | None, fy: str | None) -> str:
     g = m.group
     n = p.name
-    if n in ("sebi", "rbi_cir", "nse", "mcx", "nsdl", "cdsl", "amfi", "ifsca"):
+    if n in ("sebi", "rbi_cir", "mcx", "nsdl", "cdsl", "amfi", "ifsca"):
         return _slash_norm(g(0))
+    if n == "nse":
+        return f"NSE/{g(1).upper()}/{_nz(g(2))}"
+    if n == "amfi_bare":
+        return "AMFI/" + _slash_norm(g(0))
+    if n == "irs_ir":
+        return f"IRS IR-{g(1)}-{_nz(g(2))}"
+    if n == "irs_td":
+        return f"IRS TD {g(1)}"
+    if n == "irs_reg":
+        return f"IRS REG-{g(1)}-{g(2)}"
     if n == "sebi_ho":
         return "SEBI " + _slash_norm(g(0))
     if n == "fema":
@@ -142,10 +165,24 @@ def _canon(p: Pattern, m: re.Match, when: date | None, fy: str | None) -> str:
     if n == "mca_gc":
         return f"MCA GC {_nz(g(1))}/{g(2)}"
     if n == "nseix":
-        return f"NSEIX CIRCULAR {_nz(g(1))}/{g(2)}"
+        return f"NSEIX {g(1).upper()}/{g(2).upper()}/{_nz(g(3))}"
     if n == "inx":
-        return "INX " + _slash_norm(g(1))
+        return f"INX {g(1)}-{_nz(g(2))}"
     raise AssertionError(n)
+
+
+_DATE_NEAR = re.compile(r"^\W{0,20}(?:dated\s+)?([A-Z][a-z]+\.?\s+\d{1,2},?\s+(?:19|20)\d{2})")
+
+
+def _parse_near_date(s: str) -> date | None:
+    from datetime import datetime
+    t = re.sub(r"\s+", " ", s.replace(",", "")).strip()
+    for fmt in ("%B %d %Y", "%b %d %Y", "%b. %d %Y"):
+        try:
+            return datetime.strptime(t, fmt).date()
+        except ValueError:
+            continue
+    return None
 
 
 @dataclass(frozen=True)
@@ -182,6 +219,12 @@ def find_refs(text: str, issuer: str | None = None, when: date | None = None,
             if p.name == "ap_dir" and local_fy is None:
                 prev = list(re.finditer(r"RBI/((?:19|20)\d{2}-\d{2})/", t[max(0, a - 200):a]))
                 local_fy = prev[-1].group(1) if prev else None
+                if local_fy is None:
+                    # Annex tables print the circular's date next to it: "Circular No. 12 ... August 22, 2022"
+                    nd = _DATE_NEAR.search(t[b:b + 120]) or _DATE_NEAR.search(t[b:b + 120].replace("\n", " "))
+                    nd_date = _parse_near_date(nd.group(1)) if nd else None
+                    if nd_date:
+                        local_fy = fy_of(nd_date)
                 if local_fy is None and when is None:
                     continue
             hits.append(FoundRef(m.group(0), _canon(p, m, when, local_fy), p.name, a, b))
