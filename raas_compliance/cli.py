@@ -135,7 +135,10 @@ def cmd_reach(s: Settings, a) -> int:
     out.mkdir(parents=True, exist_ok=True)
     http = Http(FileStore(out / "store"), gate=EventsBotGate(token=s.github_token))
     rows = []
+    only = set(a.only.split(",")) if a.only else None
     for ad in registry.all_adapters().values():
+        if only and ad.id not in only:
+            continue
         targets = ([(t.url, {}) for t in ad.snapshot_targets()[:1]] if ad.kind == "snapshot"
                    else [(u, kw) for _, u, kw in list(ad.listing_urls(None, False))[:1]])
         if not targets:
@@ -149,6 +152,8 @@ def cmd_reach(s: Settings, a) -> int:
             res = http.fetch(url, source=ad.id, expect=ad.listing_expect if ad.kind != "snapshot" else "html",
                              conditional=False, **kw)
             n = len(ad.parse_listing(res.content, url)) if ad.kind == "register" else len(res.content)
+            if n == 0:   # keep what the runner was served, for the artifact
+                (out / f"{ad.id}.body").write_bytes(res.content[:500_000])
             rows.append({"source": ad.id, "url": url, "ok": True, "detail": f"{len(res.content)} bytes, parsed {n}"})
         except Exception as e:  # noqa: BLE001  report every failure kind
             rows.append({"source": ad.id, "url": url, "ok": False, "detail": f"{type(e).__name__}: {str(e)[:160]}"})
@@ -193,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--date")
     rc = sub.add_parser("reach")
     rc.add_argument("--out", default="out/reach")
+    rc.add_argument("--only", help="comma separated adapter ids")
     a = p.parse_args(argv)
     structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
     s = Settings.from_env()

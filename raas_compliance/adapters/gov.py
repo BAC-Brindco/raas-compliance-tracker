@@ -34,6 +34,9 @@ class DeaGazette(Adapter):
     doc_type = "gazette_notification"
     hosts = ("dea.gov.in",)
     health = HealthRule(stale_after_days=365, min_items=5)
+    # dea.gov.in refuses connections from GitHub runners (reachability run, 9 Dec 2026). DEA notifications are
+    # also published in the e-Gazette under the Ministry of Finance, which the egazette adapter reads (F-06).
+    fallback = "egazette"
 
     def listing_urls(self, since, backfill):
         yield "p0", DEA, {}

@@ -2,6 +2,8 @@
 name: reachability
 on:
   workflow_dispatch:
+    inputs:
+      only: {description: "comma separated adapter ids (empty: all)", default: ""}
   schedule: [{cron: "0 2 * * 1"}]
 jobs:
   reach:
@@ -16,7 +18,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with: {python-version: "3.12", enable-cache: true}
       - run: uv sync --frozen --no-dev
-      - run: uv run python -m raas_compliance.cli reach --out out/reach
+      - run: uv run python -m raas_compliance.cli reach --out out/reach ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: reach, path: out/reach/reach.*}
+        with: {name: reach, path: "out/reach/reach.*
+out/reach/*.body"}
