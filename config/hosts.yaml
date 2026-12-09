@@ -1,0 +1,25 @@
+# Per-host politeness (rule 5: at most 1 request per second per host across all systems).
+# shared: events_bot polls this host too (checked against events_bot config at 1d08082). The tracker then uses shared_gap and waits until no
+#         events_bot run is in progress (OVERLAP_AUDIT 3.4).
+# impersonate: curl_cffi Chrome fingerprint. Only hosts that block plain clients.
+default_gap: 1.1
+shared_gap: 3.0
+hosts:
+  www.sebi.gov.in: {shared: true}
+  www.rbi.org.in: {shared: true, impersonate: true}
+  rbi.org.in: {shared: true, impersonate: true}
+  rbidocs.rbi.org.in: {shared: true}
+  website.rbi.org.in: {}
+  www.pib.gov.in: {shared: true}
+  pib.gov.in: {shared: true}
+  www.incometaxindia.gov.in: {shared: true, impersonate: true}
+  prsindia.org: {shared: true}
+  www.indiabudget.gov.in: {shared: true}
+  api.bseindia.com: {shared: true, impersonate: true}
+  www.bseindia.com: {shared: true, impersonate: true}
+  # sec-13f-tracker uses www.sec.gov (not events_bot), so a fixed wider gap instead of the gate.
+  www.sec.gov: {gap: 3.0}
+  home.treasury.gov: {shared: true}
+  # events_bot (nse_surv) and the NSE pipelines poll NSE too.
+  www.nseindia.com: {shared: true, impersonate: true}
+  nsearchives.nseindia.com: {gap: 2.0}

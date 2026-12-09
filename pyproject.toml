@@ -1,0 +1,33 @@
+[project]
+name = "raas-compliance-tracker"
+version = "0.1.0"
+description = "Regulatory register, supersession graph, notes and pre-trade matrix"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "certifi>=2026.7.22",
+    "curl-cffi>=0.16.3",
+    "feedparser>=6.0.14",
+    "httpx>=0.28.1",
+    "psycopg[binary]>=3.3.6",
+    "pydantic>=2",
+    "pymupdf>=1.28.2",
+    "pyyaml>=6.0.3",
+    "selectolax>=0.4.13,<1",  # vendored events_bot code uses selectolax.parser (removed in 1.0)
+    "structlog>=26.1.0",
+    "truststore>=0.10.4",
+    "tzdata>=2026.4",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.63.0"]
+
+[dependency-groups]
+dev = ["pytest>=9.1.1"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.uv]
+package = false
