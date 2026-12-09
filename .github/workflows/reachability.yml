@@ -1,0 +1,22 @@
+# B7: can the runner reach every source? One request per source, no database, nothing sent.
+name: reachability
+on:
+  workflow_dispatch:
+  schedule: [{cron: "0 2 * * 1"}]
+jobs:
+  reach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {python-version: "3.12", enable-cache: true}
+      - run: uv sync --frozen --no-dev
+      - run: uv run python -m raas_compliance.cli reach --out out/reach
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: reach, path: out/reach/reach.*}

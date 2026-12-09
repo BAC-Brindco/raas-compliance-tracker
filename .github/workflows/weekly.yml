@@ -1,0 +1,15 @@
+# Tier 2 on Sundays 21:00 IST, with the browser step for MCA and e-Gazette.
+name: weekly
+on:
+  schedule: [{cron: "30 15 * * 0"}]
+  workflow_dispatch:
+jobs:
+  tier2:
+    uses: ./.github/workflows/_run.yml
+    secrets: inherit
+    with:
+      browser: true
+      timeout: 90
+      commands: |
+        run --tier 2 --browser
+        calendar

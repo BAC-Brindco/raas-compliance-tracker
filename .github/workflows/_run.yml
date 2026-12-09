@@ -1,0 +1,96 @@
+# Shared job: every scheduled step runs through here (rules 4, 7, 8).
+# Exits 0 with a note when COMPLIANCE_DSN is not set, so a fresh fork or a missing secret never fails red.
+# Sends are dry run unless the repo variable COMPLIANCE_LIVE is "true".
+name: _run
+on:
+  workflow_call:
+    inputs:
+      commands: {type: string, required: true, description: "one CLI command per line"}
+      llm: {type: boolean, default: false, description: "start llama.cpp on the runner first"}
+      browser: {type: boolean, default: false, description: "install Chromium for MCA and e-Gazette"}
+      timeout: {type: number, default: 60}
+
+env:
+  LLAMA_BUILD: b11460
+  LLM_GGUF_DEFAULT: bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF/Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout }}
+    concurrency: {group: compliance-db, cancel-in-progress: false}
+    env:
+      COMPLIANCE_DSN: ${{ secrets.COMPLIANCE_DSN }}
+      COMPLIANCE_LIVE: ${{ vars.COMPLIANCE_LIVE }}
+      COMPLIANCE_STORAGE: ${{ vars.COMPLIANCE_STORAGE || 'db' }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      COMPLIANCE_STORAGE_KEY: ${{ secrets.COMPLIANCE_STORAGE_KEY }}
+      RAAS_SMTP_HOST: ${{ secrets.RAAS_SMTP_HOST }}
+      RAAS_SMTP_PORT: ${{ secrets.RAAS_SMTP_PORT }}
+      RAAS_SMTP_USER: ${{ secrets.RAAS_SMTP_USER }}
+      RAAS_SMTP_PASSWORD: ${{ secrets.RAAS_SMTP_PASSWORD }}
+      RAAS_SMTP_FROM: ${{ secrets.RAAS_SMTP_FROM }}
+      COMPLIANCE_MAIL_TO: ${{ secrets.COMPLIANCE_MAIL_TO }}
+      COMPLIANCE_OPERATOR_MAIL: ${{ secrets.COMPLIANCE_OPERATOR_MAIL }}
+      SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      GITHUB_TOKEN: ${{ github.token }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$COMPLIANCE_DSN" ]; then
+            echo "COMPLIANCE_DSN is not set. Nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$COMPLIANCE_LIVE" != "true" ]; then echo "Dry run: nothing is sent (COMPLIANCE_LIVE is not true)." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.skip != 'true'
+      - uses: astral-sh/setup-uv@v6
+        if: steps.cfg.outputs.skip != 'true'
+        with: {python-version: "3.12", enable-cache: true}
+      - if: steps.cfg.outputs.skip != 'true'
+        run: uv sync --frozen --no-dev ${{ inputs.browser && '--extra browser' || '' }}
+      - if: steps.cfg.outputs.skip != 'true' && inputs.browser
+        run: uv run playwright install --with-deps chromium
+      - name: Cache model
+        if: steps.cfg.outputs.skip != 'true' && inputs.llm
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: gguf-${{ vars.LLM_GGUF || env.LLM_GGUF_DEFAULT }}
+      - name: Start local model (llama.cpp on the runner CPU, no external API)
+        if: steps.cfg.outputs.skip != 'true' && inputs.llm
+        env:
+          GGUF: ${{ vars.LLM_GGUF || env.LLM_GGUF_DEFAULT }}
+        run: |
+          mkdir -p models
+          f="models/$(basename "$GGUF")"
+          [ -f "$f" ] || curl -sfL -o "$f" "https://huggingface.co/$(dirname "$GGUF")/resolve/main/$(basename "$GGUF")"
+          curl -sfL -o llama.tgz "https://github.com/ggml-org/llama.cpp/releases/download/${LLAMA_BUILD}/llama-${LLAMA_BUILD}-bin-ubuntu-x64.tar.gz"
+          mkdir -p llama && tar -xzf llama.tgz -C llama
+          srv=$(find llama -name llama-server -type f | head -1); chmod +x "$srv"
+          LD_LIBRARY_PATH="$(dirname "$srv")" nohup "$srv" -m "$f" -c 8192 -t $(nproc) --port 8080 -np 1 > llama.log 2>&1 &
+          for i in $(seq 1 180); do curl -sf http://127.0.0.1:8080/health >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8080/health >/dev/null || { tail -30 llama.log; echo "model not up, interpretation parts are skipped"; }
+          echo "LLM_BASE_URL=http://127.0.0.1:8080" >> "$GITHUB_ENV"
+          echo "LLM_MODEL=$GGUF" >> "$GITHUB_ENV"
+      - name: Run
+        if: steps.cfg.outputs.skip != 'true'
+        env:
+          COMMANDS: ${{ inputs.commands }}
+        run: |
+          status=0
+          while IFS= read -r cmd; do
+            [ -z "$cmd" ] && continue
+            echo "### $cmd" >> "$GITHUB_STEP_SUMMARY"
+            uv run python -m raas_compliance.cli $cmd || status=1
+          done <<< "$COMMANDS"
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.cfg.outputs.skip != 'true'
+        with:
+          name: outbox-${{ github.run_id }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14

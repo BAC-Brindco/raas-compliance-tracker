@@ -1,0 +1,17 @@
+# Notes with the local model (rule 4). Daily after ingestion, and on demand.
+name: notes
+on:
+  schedule: [{cron: "30 16 * * *"}]
+  workflow_dispatch:
+    inputs:
+      limit: {description: "records per run", default: "30"}
+jobs:
+  notes:
+    uses: ./.github/workflows/_run.yml
+    secrets: inherit
+    with:
+      llm: true
+      timeout: 150
+      commands: |
+        graph
+        notes build --limit ${{ inputs.limit || '30' }}

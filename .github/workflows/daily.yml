@@ -1,0 +1,15 @@
+# Tier 1 daily at 20:30 IST. cron-job.org (workflow_dispatch) is the primary trigger, the schedule a backup
+# (GitHub disables schedules after 60 days without commits).
+name: daily
+on:
+  schedule: [{cron: "0 15 * * *"}]
+  workflow_dispatch:
+jobs:
+  tier1:
+    uses: ./.github/workflows/_run.yml
+    secrets: inherit
+    with:
+      commands: |
+        run --tier 1
+        provisions harvest
+        matrix

@@ -1,0 +1,17 @@
+# Resumable backfill (B6), one source at a time. Each run takes up to max_chunks chunks and records them,
+# so re-running continues where the last run stopped. Seeds first: run with source=seeds once.
+name: backfill
+on:
+  workflow_dispatch:
+    inputs:
+      source: {description: "adapter id, or seeds", required: true}
+      since: {description: "YYYY-MM-DD, default 2022-08-22 (F-01)", default: ""}
+      max_chunks: {description: "chunks this run", default: "12"}
+jobs:
+  backfill:
+    uses: ./.github/workflows/_run.yml
+    secrets: inherit
+    with:
+      timeout: 180
+      commands: |
+        ${{ inputs.source == 'seeds' && 'seeds load' || format('backfill --source {0} --max-chunks {1}{2}', inputs.source, inputs.max_chunks, inputs.since != '' && format(' --since {0}', inputs.since) || '') }}
