@@ -1,0 +1,42 @@
+# Filings and obligations (source map section E). Publication events (MPC, Budget, FOMC) are NOT
+# copied here: they come from events_bot.events through the events_bot_share view (OVERLAP_AUDIT 3.1).
+# Comment windows come from records.comment_deadline. Every row is confirmed: false until AJA
+# confirms the deadline (section E says so), and the digest labels unconfirmed rows.
+recurring:
+  - title: Advance tax instalment
+    kind: filing
+    dates: ["12-15", "03-15"]          # MM-DD each year (section E lists 15 Dec and 15 Mar)
+    entity_type: [LLP, TRUST, LRS]
+    action: Pay. Include VDA and foreign gains in the estimate.
+    basis: Standard dates, confirm with the CA
+  - title: Form OPI half-yearly report through the AD bank
+    kind: filing
+    dates: ["03-31", "09-30"]          # half-years ending; the filing deadline itself is to be verified
+    entity_type: [LLP, TRUST]
+    action: File for the half-year. Required for residents other than individuals who hold or transfer OPI.
+    basis: RBI Form OPI, deadline per Reporting MD Part VIII (verify)
+  - title: FLA return to RBI (only if any LLP holds ODI)
+    kind: filing
+    dates: ["07-15"]
+    entity_type: [LLP]
+    action: File only if any LLP has ODI.
+    basis: Verify applicability with the CA
+  - title: LLP Form 11 annual return
+    kind: filing
+    dates: ["05-30"]
+    entity_type: [LLP]
+    action: File once the LLPs are incorporated.
+    basis: LLP Act deadline, confirm with AJA
+  - title: LLP Form 8 statement of account and solvency
+    kind: filing
+    dates: ["10-30"]
+    entity_type: [LLP]
+    action: File once the LLPs are incorporated.
+    basis: LLP Act deadline, confirm with AJA
+one_off:
+  - title: Schedule FA in the income tax return
+    kind: filing
+    date: null                         # ITR due date, not yet set for the year
+    entity_type: [LLP, TRUST, LRS]
+    action: Disclose every foreign account and holding, including ETFs and broker cash.
+    basis: Income-tax Act 2025 forms

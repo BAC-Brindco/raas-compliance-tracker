@@ -1,0 +1,254 @@
+# Pre-trade matrix rows (OVERLAP_AUDIT section 3.2, FLAGS F-09).
+# Order: Macro Review assets first (44, FX first: 4 INR pairs, then 28 crosses), then the APEX-4 MCX
+# sleeve, then the offshore seed. The Macro Review list was read once from raas_macro.prices on
+# 9 Dec 2026 (read only). The offshore seed has no owner yet (F-09): confirmed: false until the Head
+# of Strategy confirms it.
+instruments:
+- id: EURINR
+  label: EUR-INR
+  asset_class: fx_inr
+  venue: Indian exchange or AD bank
+  origin: macro_review
+- id: GBPINR
+  label: GBP-INR
+  asset_class: fx_inr
+  venue: Indian exchange or AD bank
+  origin: macro_review
+- id: JPYINR
+  label: JPY-INR
+  asset_class: fx_inr
+  venue: Indian exchange or AD bank
+  origin: macro_review
+- id: USDINR
+  label: USD-INR
+  asset_class: fx_inr
+  venue: Indian exchange or AD bank
+  origin: macro_review
+- id: AUDCAD
+  label: AUD-CAD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: AUDCHF
+  label: AUD-CHF
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: AUDJPY
+  label: AUD-JPY
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: AUDNZD
+  label: AUD-NZD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: AUDUSD
+  label: AUD-USD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: CADCHF
+  label: CAD-CHF
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: CADJPY
+  label: CAD-JPY
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: CHFJPY
+  label: CHF-JPY
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: EURAUD
+  label: EUR-AUD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: EURCAD
+  label: EUR-CAD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: EURCHF
+  label: EUR-CHF
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: EURGBP
+  label: EUR-GBP
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: EURJPY
+  label: EUR-JPY
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: EURNZD
+  label: EUR-NZD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: EURUSD
+  label: EUR-USD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: GBPAUD
+  label: GBP-AUD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: GBPCAD
+  label: GBP-CAD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: GBPCHF
+  label: GBP-CHF
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: GBPJPY
+  label: GBP-JPY
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: GBPNZD
+  label: GBP-NZD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: GBPUSD
+  label: GBP-USD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: NZDCAD
+  label: NZD-CAD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: NZDCHF
+  label: NZD-CHF
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: NZDJPY
+  label: NZD-JPY
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: NZDUSD
+  label: NZD-USD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: USDCAD
+  label: USD-CAD
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: USDCHF
+  label: USD-CHF
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: USDJPY
+  label: USD-JPY
+  asset_class: fx_cross
+  venue: Indian exchange, AD bank or offshore
+  origin: macro_review
+- id: DAX
+  label: DAX
+  asset_class: global_index
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: DOW
+  label: DOW
+  asset_class: global_index
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: FRA40
+  label: FRA40
+  asset_class: global_index
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: FTSE
+  label: FTSE
+  asset_class: global_index
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: NASDAQ
+  label: NASDAQ
+  asset_class: global_index
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: NIKKEI
+  label: NIKKEI
+  asset_class: global_index
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: RUSSELL
+  label: RUSSELL
+  asset_class: global_index
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: SPX
+  label: SPX
+  asset_class: global_index
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: VIX
+  label: VIX
+  asset_class: global_index
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: GOLD
+  label: Gold
+  asset_class: global_commodity
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: SILVER
+  label: Silver
+  asset_class: global_commodity
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: USOIL
+  label: WTI crude oil
+  asset_class: global_commodity
+  venue: offshore (form not specified)
+  origin: macro_review
+- id: MCX_GOLDTEN
+  label: MCX GOLDTEN futures
+  asset_class: mcx_commodity
+  venue: MCX
+  origin: apex4
+- id: MCX_CRUDEOILM
+  label: MCX CRUDEOILM futures
+  asset_class: mcx_commodity
+  venue: MCX
+  origin: apex4
+- id: IBIT
+  label: iShares Bitcoin Trust ETF (US listed)
+  asset_class: us_etf
+  venue: see label
+  origin: offshore_seed
+  confirmed: false
+- id: US_ETF
+  label: US-listed equity ETF (generic)
+  asset_class: us_etf
+  venue: see label
+  origin: offshore_seed
+  confirmed: false
+- id: VDA_SPOT_IN
+  label: Virtual digital asset, spot, Indian exchange
+  asset_class: vda
+  venue: see label
+  origin: offshore_seed
+  confirmed: false

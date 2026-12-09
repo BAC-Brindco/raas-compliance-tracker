@@ -1,0 +1,71 @@
+# Pre-trade rules (C5). Each rule is an INTERPRETATION and every matrix cell stays draft until a
+# person reviews it (rule 3). A rule only fires when each of its anchors is found verbatim in the
+# cited record's stored text. Otherwise the cell is "unknown" with the reason. Anchors below were
+# checked against the recorded RBI texts on 9 Dec 2026. Whitespace in an anchor matches any whitespace.
+# First matching rule wins, so specific rules come first.
+rules:
+  - id: lrs-no-overseas-margin
+    entity_types: [LRS]
+    asset_classes: [fx_cross, global_index, global_commodity]
+    verdict: not_allowed
+    conditions: >
+      Under LRS a resident individual cannot remit money abroad for margin or margin calls, so offshore
+      trading in these through a foreign broker is not allowed. Exposure through a recognised Indian
+      exchange may be possible under the other rules.
+    cite:
+      - ref: RBI FAQ 146
+        anchor: "those in the nature of remittance for margins or margin calls to overseas exchanges / overseas counterparty are not allowed under the Scheme."
+
+  - id: opi-no-derivatives-or-commodities
+    entity_types: [LLP]
+    asset_classes: [global_index, global_commodity]
+    verdict: not_allowed
+    conditions: >
+      Through the OPI route an LLP cannot invest in derivatives or commodities. Index or commodity
+      exposure offshore would need a listed security such as an ETF, which is a separate row.
+    cite:
+      - ref: RBI FED MD 15/2024-25
+        anchor: "any derivatives unless otherwise permitted by Reserve Bank; or"
+      - ref: RBI FED MD 15/2024-25
+        anchor: "any commodities including Bullion Depository Receipts (BDRs)."
+
+  - id: fcy-inr-hedging-only
+    entity_types: [LLP, TRUST, LRS]
+    asset_classes: [fx_inr]
+    verdict: allowed_with_conditions
+    conditions: >
+      Only to hedge exchange rate risk, and only with an authorised person or on a recognised stock
+      exchange or authorised ETP. Not for speculation.
+    cite:
+      - ref: RBI FAQ 146
+        anchor: "Permitted purpose for undertaking FCY-INR forex derivative transactions (e.g., USD-INR forwards, futures, options, etc.): Hedging exchange rate risk."
+      - ref: RBI FAQ 146
+        anchor: "As per FEMA, resident persons are not permitted to undertake forex transactions on unauthorised ETPs."
+
+  - id: fcy-fcy-no-purpose-limit
+    entity_types: [LLP, TRUST]
+    asset_classes: [fx_cross]
+    verdict: allowed_with_conditions
+    conditions: >
+      No restriction on purpose, but only with an authorised person or on a recognised stock exchange or
+      authorised ETP. Check the counterparty against the RBI Alert List. Which crosses are listed on
+      Indian exchanges is a separate check.
+    cite:
+      - ref: RBI FAQ 146
+        anchor: "Permitted purpose for undertaking FCY-FCY forex derivative transactions (e.g., EUR-USD forwards, futures, options, etc.): No restrictions in terms of purpose."
+      - ref: RBI FAQ 146
+        anchor: "As per FEMA, resident persons are not permitted to undertake forex transactions on unauthorised ETPs."
+
+  - id: opi-foreign-securities
+    entity_types: [LLP]
+    asset_classes: [us_etf]
+    verdict: allowed_with_conditions
+    conditions: >
+      A listed foreign security can be held as OPI. The OPI limit under the OI Rules applies and is
+      not yet checked here (entity limit pending verification, FLAGS F-02).
+    cite:
+      - ref: RBI FED MD 15/2024-25
+        anchor: "means investment, other than ODI, in foreign securities."
+
+  # Everything else (MCX contracts, VDA, trusts offshore, indices without a stated form) falls
+  # through to "unknown" with the reason "no rule yet" until a reviewed rule is added.

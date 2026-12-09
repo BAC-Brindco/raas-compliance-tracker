@@ -1,0 +1,30 @@
+# Provision IDs (C2). A note cites a provision ID, never a bare section number, so a renumbering
+# (Income-tax Act 2025, Securities Markets Code) is a remap of replaced_by, not an edit of every note.
+# Every row starts verified: false. A person verifies a row with
+#   python -m raas_compliance.cli provisions verify <id> --ref <record> --quote "<verbatim text>"
+# which only succeeds if the quote is in that record's stored text.
+# Rows below come from the source map section F. Its own warning applies: secondary sources map the
+# crypto provisions, so they must be checked against the Act text before any note relies on them.
+provisions:
+  - provision_id: ITA1961:s115BBH
+    act: Income-tax Act, 1961
+    section: "115BBH"
+    heading: Tax on income from transfer of virtual digital assets
+    valid_to: 2026-03-31
+    replaced_by: ITA2025:s194:tbl4
+  - provision_id: ITA1961:s194S
+    act: Income-tax Act, 1961
+    section: "194S"
+    heading: Payment on transfer of virtual digital asset (TDS)
+    valid_to: 2026-03-31
+    replaced_by: ITA2025:s393
+  - provision_id: ITA2025:s194:tbl4
+    act: Income-tax Act, 2025
+    section: "194, Table Sl. 4"
+    heading: Mapped from s.115BBH by secondary sources (unverified)
+    valid_from: 2026-04-01
+  - provision_id: ITA2025:s393
+    act: Income-tax Act, 2025
+    section: "393"
+    heading: Mapped from s.194S by secondary sources (unverified)
+    valid_from: 2026-04-01

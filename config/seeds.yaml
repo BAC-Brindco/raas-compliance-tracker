@@ -1,0 +1,78 @@
+# Section F seed records: loaded first and checked (B6). For each seed the loader fetches the named
+# document through its adapter, stores it, and the check confirms the expected reference appears in the
+# stored text (verbatim). A seed without a working URL is reported, never guessed.
+seeds:
+  - id: F1
+    name: SEBI (Stock Brokers) Regulations, 2026
+    adapter: sebi_regulations
+    url: https://www.sebi.gov.in/legal/regulations/jan-2026/securities-and-exchange-board-of-india-stock-brokers-regulations-2026_98974.html
+    issue_date: 2026-01-07
+    expect_in_text: ["Stock Brokers"]
+    expected_ref: SEBI/LAD-NRO/GN/2026/291
+    applies_to: [MEMBER]
+  - id: F2
+    name: FIU-IND AML and CFT Guidelines for VDA reporting entities
+    adapter: fiu_ind
+    url: https://fiuindia.gov.in/pdfs/downloads/VDA08012026.pdf
+    issue_date: 2026-01-08
+    # The PDF is scanned images (33 pages, no text layer). Loaded with its hash, no text (FLAGS F-16).
+    applies_to: [ALL]
+  - id: F3
+    name: Income-tax Act, 2025
+    adapter: null
+    url: null                 # official Act text URL not yet identified; record via CBDT once found
+    applies_to: [ALL]
+  - id: F4
+    name: Master Direction, Overseas Investment
+    adapter: rbi_md
+    url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12710
+    expected_ref: RBI FED MD 15/2024-25
+    expect_in_text: ["FED Master Direction No.15/2024-25"]
+    applies_to: [LLP, LRS]
+  - id: F5a
+    name: FEMA (Authorised Persons) Regulations, 2026
+    adapter: rbi_notif_backfill
+    # Not on the FEMA notifications page. Found in the 2026 notifications listing on 9 Dec 2026, and the
+    # number is printed in A.P. (DIR) circular 09: "notified vide Notification No. FEMA 401/2026-RB".
+    url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13444&Mode=0
+    issue_date: 2026-05-06
+    expected_ref: FEMA 401/2026-RB
+    applies_to: [ALL]
+  - id: F5b
+    name: A.P. (DIR Series) Circular No. 09 of 6 May 2026 (Authorised Persons)
+    adapter: rbi_notif_backfill
+    find: {chunk_year: 2026, title: "Authorised Persons"}
+    expected_ref: RBI AP DIR 9/2026-27
+    applies_to: [ALL]
+  - id: F6
+    name: FEMA (Guarantees) Regulations, 2026
+    adapter: rbi_fema
+    url: https://rbidocs.rbi.org.in/rdocs/notification/PDFs/GUARANTEEREGULATIONS120120264A3C04579A554DC083C1FBEA87D0C30E.PDF
+    page_url: https://www.rbi.org.in/Scripts/BS_FemaNotifications.aspx?Id=13269
+    issue_date: 2026-01-12
+    expected_ref: FEMA 8(R)/2026-RB
+    applies_to: [LLP]
+  - id: F7a
+    name: IFSCA (Fund Management) Regulations, 2025, as amended up to 10 Sep 2026
+    adapter: ifsca
+    url: https://ifsca.gov.in/Legal/Index?MId=diVxDOgoB5U=
+    issue_date: 2026-09-14
+    expect_in_text: ["Fund Management"]
+    applies_to: [GIFT]
+  - id: F7b
+    name: IFSCA circular, Clarifications in relation to Family Investment Funds
+    adapter: ifsca
+    url: https://ifsca.gov.in/Legal/Index?MId=ZmRBBmeE-dQ=
+    issue_date: 2023-03-01
+    expect_in_text: ["Family Investment Fund"]
+    applies_to: [GIFT]
+  - id: F8
+    name: Securities Markets Code, 2025 (Bill)
+    adapter: eb_prs
+    find: {title: "Securities Markets Code"}
+    applies_to: [ALL]
+  - id: F9
+    name: SEBI statement on family offices (Oct 2025)
+    adapter: sebi_press_search
+    find: {search: "family office", from: 2025-10-01, to: 2025-10-31}
+    applies_to: [ALL]

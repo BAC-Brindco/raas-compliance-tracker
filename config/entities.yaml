@@ -1,0 +1,59 @@
+# RAAS entities by label only. No personal names (rule 7).
+# Facts that are not settled stay null (FLAGS F-02). A null fact blocks the action line of a note,
+# never the note itself. is_member defaults to true per F-02 and member_confirmed stays false until AJA
+# or Finsec confirm it. Every limit cites the record it comes from; a limit is used only after its
+# quote is found verbatim in that record's text (matrix.py checks this).
+entities:
+  - entity_id: LLP-1
+    entity_type: LLP
+    label: RAAS LLP 1
+    is_member: true
+    member_confirmed: false
+    offshore_route: OPI
+    net_worth_inr: null
+    net_worth_as_of: null
+    limits:
+      opi_cap:
+        basis_ref: "GSR 646(E)/2022"
+        anchor: null          # quote from OI Rules Schedule II, set when that text is loaded and checked
+        verified: false
+  - entity_id: LLP-2
+    entity_type: LLP
+    label: RAAS LLP 2
+    is_member: true
+    member_confirmed: false
+    offshore_route: OPI
+    net_worth_inr: null
+    net_worth_as_of: null
+    limits: {}
+  - entity_id: LLP-3
+    entity_type: LLP
+    label: RAAS LLP 3
+    is_member: true
+    member_confirmed: false
+    offshore_route: OPI
+    net_worth_inr: null
+    net_worth_as_of: null
+    limits: {}
+  - entity_id: TRUST-FAMILY
+    entity_type: TRUST
+    label: RAAS Family Trust
+    is_member: true
+    member_confirmed: false
+    offshore_route: null      # F-02: how a trust invests offshore is open
+    limits: {}
+  - entity_id: TRUST-INVESTMENT
+    entity_type: TRUST
+    label: RAAS Investment Trust
+    is_member: true
+    member_confirmed: false
+    offshore_route: null
+    limits: {}
+  - entity_id: LRS-1
+    entity_type: LRS
+    label: Resident individual under LRS
+    is_member: false
+    member_confirmed: false
+    offshore_route: LRS
+    limits: {}
+  # GIFT: no vehicle yet (F-04). Add a GIFT entity here when it is set up.
