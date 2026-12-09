@@ -16,3 +16,15 @@ The build proceeds on each default and never blocks on these.
 | F-10 | NCDEX | Dropped for v1, because no book holds NCDEX contracts | Head of Strategy |
 | F-11 | Budget extension | Proposal to events_bot. If not merged by 22 Jan, a one-off Budget-day pull here | Events Bot owners |
 | F-12 | sec-13f-tracker at 8 req/s on www.sec.gov | Recorded as a pre-existing exception to rule 5 | Operator |
+| F-13 | Commit identity and RBI host | Generic repo-local identity "RAAS Compliance Tracker" with the GitHub noreply address, so no personal name is in the history. RBI is read from www.rbi.org.in, the host events_bot uses | Operator |
+| F-14 | House rules and verbatim text | Quotes from a source are shown as printed, even with dashes or semicolons. Titles and everything the tracker or the model writes go through `house_text` | Head of Compliance |
+| F-15 | Document store | The only bucket key is the project-wide service key. Default store is the database (`compliance.blobs`) until a key scoped to the `compliance-docs` bucket exists | Operator |
+| F-16 | Scanned PDFs with no text layer | Stored with URL and SHA-256 and no text. No OCR, because OCR output is not verbatim. Notes and matrix rules cannot cite them. First case: the FIU-IND VDA guidelines of 8 Jan 2026 | Head of Compliance |
+| F-17 | MCX and MCXCCL | Not built. Both robots.txt files disallow all crawlers except Googlebot. Options: written permission from MCX, or member notices received by the APEX desk | Head of Strategy |
+| F-18 | SEBI FAQs and orders | No FAQ listing exists in SEBI's menus, so Informal Guidance (sid 2, ssid 10) is tracked instead. Orders cover AO (smid 6) and WTM (smid 2). Other order types are listed in the audit | Head of Compliance |
+| F-19 | FATF | The FATF site sits behind a browser challenge. FinCEN's notices that relay each plenary are used instead, flagged as a secondary source | Head of Compliance |
+| F-20 | CDSL content signals | CDSL's robots.txt allows crawling but signals limits on AI use. CDSL records are stored and shown, but their text is not given to the model. Notes for CDSL get the verbatim and citation parts only | Head of Compliance |
+| F-21 | RBI blocking this machine | After the build day's probing, www.rbi.org.in answers 418 and rbidocs serves a challenge page to this machine. The tracker refused both, as designed. The runner has a different address. The reachability workflow (B7) is the check | Operator |
+| F-22 | NSE circular filter | Per-security notices (listings, suspensions, surveillance, corporate actions) are dropped. 17 of 151 circulars were kept over the 9 recorded days | Head of Compliance |
+| F-23 | events_bot gate | `windows.yml` is excluded, because its burst jobs sleep for hours and would block every run | Operator |
+| F-24 | RBI Reporting Master Direction id | Page id 10202 is not yet verified. The snapshot fails loudly if the page title does not match | Operator |

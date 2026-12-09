@@ -1,0 +1,42 @@
+# Which adapters run on schedule. Tier decides the workflow (daily, weekly, monthly).
+# REUSE sources (events_bot) are not listed here: they run inside `run --tier N` through the views.
+# A source turned off says why.
+sources:
+  # Phase B, Tier 1
+  sebi_master_circ: {enabled: true}
+  sebi_regulations: {enabled: true}
+  sebi_gazette: {enabled: true}
+  rbi_fema: {enabled: true}
+  rbi_md: {enabled: true}
+  dea_gazette: {enabled: true}
+  ifsca: {enabled: true}
+  fiu_ind: {enabled: true}
+  # backfill only (daily polling is events_bot's)
+  sebi_circ_backfill: {enabled: false, why: backfill only}
+  rbi_notif_backfill: {enabled: false, why: backfill only}
+  # Tier 2
+  rbi_faq: {enabled: true}
+  rbi_withdrawn: {enabled: true}
+  rbi_drafts: {enabled: true}
+  sebi_guidance: {enabled: true}    # Informal Guidance, sid 2 ssid 10
+  # Tier 3
+  sebi_orders: {enabled: true}      # AO orders, smid 6
+  sebi_orders_wtm: {enabled: true}  # WTM orders, smid 2
+  # Phase D
+  nse_circ: {enabled: true}
+  nse_master_circ: {enabled: true}
+  nseix_circ: {enabled: true}
+  indiainx_circ: {enabled: true}
+  nsdl_circ: {enabled: true}
+  cdsl_comm: {enabled: true}
+  amfi_circ: {enabled: true}
+  fedreg_oisp: {enabled: true}
+  ofac_actions: {enabled: true}
+  ofac_sdn: {enabled: true}
+  sec_rules: {enabled: true}
+  irs_guidance: {enabled: true}
+  fatf_pubs: {enabled: true}        # FATF site is behind a challenge, FinCEN relay used (F-19)
+  mca_notif: {enabled: true}
+  egazette: {enabled: true}         # needs the browser step
+  ed_press: {enabled: true}
+  # Not built: MCX and MCXCCL, robots.txt disallows all crawlers (F-17). FINRA: mailbox not approved (F-05 list).

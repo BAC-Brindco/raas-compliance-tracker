@@ -18,8 +18,29 @@ hosts:
   api.bseindia.com: {shared: true, impersonate: true}
   www.bseindia.com: {shared: true, impersonate: true}
   # sec-13f-tracker uses www.sec.gov (not events_bot), so a fixed wider gap instead of the gate.
-  www.sec.gov: {gap: 3.0}
+  # sec.gov asks automated clients to declare themselves: generic UA, no contact details (rule 7), env override.
+  www.sec.gov: {gap: 3.0, user_agent: "raas-compliance-tracker/0.1 (regulatory-update monitor)", user_agent_env: SEC_USER_AGENT}
   home.treasury.gov: {shared: true}
   # events_bot (nse_surv) and the NSE pipelines poll NSE too.
   www.nseindia.com: {shared: true, impersonate: true}
   nsearchives.nseindia.com: {gap: 2.0}
+  # www.nseindia.com now 301s to www.nseindia.in, and API links point at nsearchives.nseindia.in.
+  www.nseindia.in: {shared: true, impersonate: true}
+  nsearchives.nseindia.in: {gap: 2.0}
+  # Phase D (agents' probes, 9 Dec 2026). Default gap unless stated.
+  www.nseix.com: {}
+  www.indiainx.com: {}                 # robots disallows /download/ only
+  nsdl.com: {}                         # nsdl.co.in has an expired certificate, not used
+  www.cdslindia.com: {}
+  www.amfiindia.com: {}
+  www.federalregister.gov: {}
+  ofac.treasury.gov: {}
+  sanctionslistservice.ofac.treas.gov: {}
+  www.fincen.gov: {}
+  www.irs.gov: {impersonate: true}     # 403 to plain clients
+  www.mca.gov.in: {impersonate: true}  # 403 to plain clients, robots.txt 404
+  egazette.gov.in: {}
+  enforcementdirectorate.gov.in: {}
+  # Not built: www.mcxindia.com and www.mcxccl.com robots.txt is "User-agent: * Disallow: /" (FLAGS F-17).
+  www.mcxindia.com: {impersonate: true}
+  www.mcxccl.com: {impersonate: true}
