@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+out/
+logs/
+models/
+# Plan documents name individuals (rule 7). Kept local until a version without names exists.
+docs/BUILD_PLAN.docx
+docs/SOURCE_MAP.docx
