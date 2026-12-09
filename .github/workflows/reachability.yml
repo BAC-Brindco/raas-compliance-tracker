@@ -21,5 +21,8 @@ jobs:
       - run: uv run python -m raas_compliance.cli reach --out out/reach ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: reach, path: "out/reach/reach.*
-out/reach/*.body"}
+        with:
+          name: reach
+          path: |
+            out/reach/reach.*
+            out/reach/*.body
