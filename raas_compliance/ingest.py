@@ -6,6 +6,7 @@ error and the run moves on. A source whose host events_bot is polling right now 
 from __future__ import annotations
 
 import difflib
+import time
 import traceback
 from dataclasses import dataclass, field
 from datetime import date
@@ -16,7 +17,6 @@ import structlog
 from . import refs
 from .adapters.base import Adapter, Candidate, Detail
 from .http import Http, RobotsDisallowed, SharedHostBusy
-from .vendor.events_bot.fetch import FetchError
 from .vendor.events_bot.fetch import FetchError
 
 log = structlog.get_logger()
@@ -32,6 +32,7 @@ class SourceResult:
     errors: list[str] = field(default_factory=list)
     deferred: bool = False
     snapshots_changed: int = 0
+    out_of_time: bool = False
 
     def line(self) -> str:
         s = f"{self.source}: listed {self.listed}, new {self.new}, refreshed {self.updated}, skipped {self.skipped}"
@@ -39,6 +40,8 @@ class SourceResult:
             s += f", changed pages {self.snapshots_changed}"
         if self.deferred:
             s += ", deferred (events_bot busy)"
+        if self.out_of_time:
+            s += ", stopped at the time budget (the rest next run)"
         if self.errors:
             s += f", errors {len(self.errors)}: {self.errors[0][:160]}"
         return s
@@ -51,6 +54,10 @@ class Ctx:
     dry_run: bool = True
     max_details: int = 200     # per source per run, so one bad day cannot hammer a host
     browser: bool = False      # Playwright allowed for this run (MCA and e-Gazette only, rule 5)
+    deadline: float | None = None   # time.monotonic() after which no new detail fetch starts
+
+    def out_of_time(self) -> bool:
+        return self.deadline is not None and time.monotonic() >= self.deadline
 
 
 def _listing(ctx: Ctx, a: Adapter, chunk: str, url: str, kw: dict, conditional: bool) -> bytes | None:
@@ -136,6 +143,10 @@ def run_register(ctx: Ctx, a: Adapter, since: date | None = None, backfill: bool
                     continue
                 if details >= ctx.max_details:
                     r.skipped += 1
+                    continue
+                if ctx.out_of_time():
+                    r.skipped += 1
+                    r.out_of_time = True
                     continue
                 details += 1
                 try:

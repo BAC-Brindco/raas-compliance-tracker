@@ -10,6 +10,6 @@ jobs:
     secrets: inherit
     with:
       commands: |
-        run --tier 1
+        run --tier 1 --budget-minutes 40
         provisions harvest
         matrix

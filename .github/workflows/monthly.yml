@@ -10,4 +10,4 @@ jobs:
     with:
       timeout: 120
       commands: |
-        run --tier 3
+        run --tier 3 --budget-minutes 90

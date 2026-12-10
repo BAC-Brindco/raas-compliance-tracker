@@ -11,5 +11,5 @@ jobs:
       browser: true
       timeout: 90
       commands: |
-        run --tier 2 --browser
+        run --tier 2 --browser --budget-minutes 65
         calendar

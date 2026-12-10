@@ -20,6 +20,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from datetime import date, datetime, timezone
 
 import structlog
@@ -51,9 +52,10 @@ def _llm(s: Settings, db):
     return llm if llm.healthy() else None
 
 
-def _summary(lines: list[str]) -> None:
-    for ln in lines:
-        print(ln)
+def _summary(lines: list[str], printed: bool = False) -> None:
+    if not printed:
+        for ln in lines:
+            print(ln)
     p = os.environ.get("GITHUB_STEP_SUMMARY")
     if p:
         with open(p, "a", encoding="utf-8") as f:
@@ -67,24 +69,36 @@ def cmd_run(s: Settings, a) -> int:
     ctx = _ctx(s, db)
     ctx.max_details = a.max_details
     ctx.browser = a.browser
+    if a.budget_minutes:
+        ctx.deadline = time.monotonic() + 60 * a.budget_minutes
     ids = a.sources.split(",") if a.sources else None
     since = date.fromisoformat(a.since) if a.since else None
     lines = []
+
+    def out(ln: str) -> None:       # printed as each source ends, so a cancelled job still shows its progress
+        lines.append(ln)
+        print(ln, flush=True)
+
     for ad in registry.enabled(tier=None if ids else a.tier, ids=ids):
         if getattr(ad, "needs_browser", False) and not a.browser and not hasattr(ad, "http_listing"):
-            lines.append(f"{ad.id}: skipped (needs the browser step)")
+            out(f"{ad.id}: skipped (needs the browser step)")
             continue
-        lines.append(ingest.run(ctx, ad, since=since).line())
+        if ctx.out_of_time():
+            out(f"{ad.id}: skipped (time budget used, next run)")
+            continue
+        out(ingest.run(ctx, ad, since=since).line())
     if not ids:
         tier_sources = [k for k, v in __import__("raas_compliance.reuse", fromlist=["SHARED"]).SHARED.items()
                         if v.tier == a.tier]
         for r in run_reuse(ctx, sources=tier_sources, since=since):
-            lines.append(r.line())
+            out(r.line())
     g = graph.build(db, since_id=0)
     lines.append(f"graph: {g['links_added']} links, {g['dated_links_added']} dated links, {g['status_changes']} status changes")
     lines.append(_health(s, db))
     lines.append(f"requests: {ctx.http.requests}")
-    _summary(lines)
+    for ln in lines[-3:]:
+        print(ln, flush=True)
+    _summary(lines, printed=True)
     return 0
 
 
@@ -174,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--since")
     r.add_argument("--browser", action="store_true")
     r.add_argument("--max-details", type=int, default=200)
+    r.add_argument("--budget-minutes", type=float, default=0,
+                   help="stop starting new detail fetches after this many minutes (0 means no limit)")
     b = sub.add_parser("backfill")
     b.add_argument("--source", required=True)
     b.add_argument("--since")

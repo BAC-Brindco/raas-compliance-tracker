@@ -214,3 +214,13 @@ def test_circular_does_not_take_cited_fema_number_as_alias():
                     "notified vide Notification No. FEMA 401/2026-RB dated May 06, 2026.", pages=1)
     n, _, aliases = a.ref_for(c, d)
     assert not n.startswith("FEMA") and "FEMA 401/2026-RB" not in aliases
+
+
+def test_time_budget_stops_new_detail_fetches():
+    import time
+    from raas_compliance.ingest import Ctx, SourceResult
+    ctx = Ctx(http=None, db=None, deadline=time.monotonic() - 1)
+    assert ctx.out_of_time()
+    assert not Ctx(http=None, db=None).out_of_time()
+    r = SourceResult("x", out_of_time=True)
+    assert "time budget" in r.line()
