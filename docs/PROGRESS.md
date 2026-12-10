@@ -45,7 +45,6 @@ Committed as `09e9140` once the commit identity was set (F-13).
 - The local model step, because no model runs on this machine.
 
 **Blocked**
-- `COMPLIANCE_DSN` for the shared database. The migration has not been applied there.
 - events_bot views (F-07).
 - CDSL from GitHub runners (403) and DEA from runners (connection refused, e-Gazette fallback), F-25.
 
@@ -59,3 +58,12 @@ Committed as `09e9140` once the commit identity was set (F-13).
 - Seeds: F5a now passes. Passing: F1, F4, F5a, F5b, F6, F7a, F7b, F9.
 - Matrix after the RBI FAQ loaded: 170 allowed with conditions, 76 not allowed, 48 unknown (was 252 unknown).
 - 168 tests pass.
+
+## 10 Dec 2026: BAC Supabase
+
+- The operator named the BAC Supabase project (nse-announcements) as the tracker's database.
+- Migration 0001 applied there. It creates schema `compliance`, role `compliance_app` (no login), RLS policies and the private bucket `compliance-docs`. Nothing in `events_bot`, `raas_macro` or `morning_brief` was touched.
+- Login role `compliance_tracker`, a member of `compliance_app` only. The password was generated on the operator machine and only its SCRAM hash was sent to the database. The plain value went straight into the `COMPLIANCE_DSN` GitHub secret and the repo's ignored `.env`, never into a log.
+- Connection goes through the Supabase session pooler (`aws-1-ap-northeast-2`, port 5432), because GitHub runners have no IPv6 for the direct host.
+- `migrate` as the tracker role reports nothing new. Seeds loaded into Supabase: the same eight pass as on the test database.
+- Document bytes go to the `compliance.blobs` table (`COMPLIANCE_STORAGE=db`). Watch the project's database size.
