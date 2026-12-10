@@ -94,7 +94,9 @@ def _known(ctx: Ctx, a: Adapter, c: Candidate) -> bool:
         row = ctx.db.find_ref(k)
         if row and row["has_text"]:
             return True
-    row = ctx.db.one("select 1 as x from records where source = %s and url = %s and text is not null", (a.id, c.url))
+    # A scanned PDF never gets text (F-16). Its archived bytes make it complete, so it is not fetched again daily.
+    row = ctx.db.one("select 1 as x from records where source = %s and url = %s and (text is not null or "
+                     "(pdf_sha256 is not null and meta->>'no_text_layer' = 'true'))", (a.id, c.url))
     return row is not None
 
 

@@ -68,7 +68,7 @@ class Database:
 
     # ---- records --------------------------------------------------------------------------------
     def find_ref(self, ref: str) -> dict | None:
-        return self.one("select id, ref_norm, status, pdf_sha256, text is not null as has_text from records "
+        return self.one("select id, ref_norm, status, pdf_sha256, (text is not null or (pdf_sha256 is not null and meta->>'no_text_layer' = 'true')) as has_text from records "
                         "where ref_norm = %s or %s = any(aliases) order by ref_norm = %s desc limit 1",
                         (ref, ref, ref))
 
