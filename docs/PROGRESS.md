@@ -35,18 +35,27 @@ Committed as `09e9140` once the commit identity was set (F-13).
 - Workflows: daily, weekly, monthly, notes, digest, backfill, reachability, ci.
 
 **Verified**
-- 162 tests pass on recorded fixtures.
+- 168 tests pass on recorded fixtures.
 - End to end against a throwaway local Postgres 18, logged in as a member of `compliance_app` (not the owner): migrate, seeds, Tier 1 run on IFSCA and FIU-IND, provisions, matrix, calendar, notes without a model, digest dry run.
 - Seeds loaded from the live sites: F1, F4, F5b, F6, F7a, F7b and F9 pass the check. F2 has no text layer (F-16). F5a was found at its own notification page after the FEMA page turned out not to list it. F3 has no official URL yet. F8 waits for the views (F-07).
 - Every matrix anchor is found verbatim in the recorded RBI texts. The number guard drops a figure the source does not print.
 
 **Not verified**
-- Nothing has run on a GitHub runner yet. The reachability workflow is the first thing to run.
 - Playwright renders of MCA and e-Gazette were tested against a local mock only. The plain-client walk of e-Gazette was tested live up to result page 1.
-- RBI Reporting Master Direction page id (F-24). The snapshot now fails if the page lacks its own MD number.
 - The local model step, because no model runs on this machine.
 
 **Blocked**
 - `COMPLIANCE_DSN` for the shared database. The migration has not been applied there.
 - events_bot views (F-07).
-- From this machine only: RBI answers 418 and rbidocs serves a challenge page after the day's probing (F-21).
+- CDSL from GitHub runners (403) and DEA from runners (connection refused, e-Gazette fallback), F-25.
+
+## 10 Dec 2026: RBI decision (F-21)
+
+- The operator chose to treat RBI as publishing no robots rules, with events_bot as the fallback, and to keep whichever gives more information.
+- `config/hosts.yaml`: `robots_unreadable: allow` on the four RBI hosts. Only an unreadable robots.txt is affected. A readable one is still obeyed, and other hosts still treat unreadable as disallowed.
+- `reuse.py`: when the direct fetch of a shared item fails, the page bytes events_bot archived are used, and the record notes `bytes_from: events_bot`. A shared host busy with no archive now defers the source instead of storing a record without text.
+- Fixed: an A.P. (DIR) circular took the FEMA notification number it quotes as an alias, so FEMA 401/2026-RB (F5a) merged into A.P. (DIR) 9 (F5b). A FEMA number is now an alias only of a FEMA notification.
+- Live run from this machine, all five RBI sources: rbi_fema 15 new, rbi_drafts 15 new, rbi_md 3 refreshed (F-24 closed), rbi_faq 2 new, rbi_withdrawn 1 new, no errors, 40 requests. Every record has text.
+- Seeds: F5a now passes. Passing: F1, F4, F5a, F5b, F6, F7a, F7b, F9.
+- Matrix after the RBI FAQ loaded: 170 allowed with conditions, 76 not allowed, 48 unknown (was 252 unknown).
+- 168 tests pass.

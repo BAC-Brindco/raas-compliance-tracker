@@ -6,10 +6,14 @@ default_gap: 1.1
 shared_gap: 3.0
 hosts:
   www.sebi.gov.in: {shared: true}
-  www.rbi.org.in: {shared: true, impersonate: true}
-  rbi.org.in: {shared: true, impersonate: true}
-  rbidocs.rbi.org.in: {shared: true}
-  website.rbi.org.in: {}
+  # robots_unreadable allow (operator decision, FLAGS F-21): RBI answers every robots.txt request with an
+  # HTTP 418 error page, from every network tested, so it publishes no readable rules. Pacing and the events_bot
+  # gate still apply, and a readable robots.txt would still be obeyed. If a direct fetch fails, the events_bot
+  # copy of the same item is used instead (reuse.py).
+  www.rbi.org.in: {shared: true, impersonate: true, robots_unreadable: allow}
+  rbi.org.in: {shared: true, impersonate: true, robots_unreadable: allow}
+  rbidocs.rbi.org.in: {shared: true, robots_unreadable: allow}
+  website.rbi.org.in: {robots_unreadable: allow}
   www.pib.gov.in: {shared: true}
   pib.gov.in: {shared: true}
   www.incometaxindia.gov.in: {shared: true, impersonate: true}

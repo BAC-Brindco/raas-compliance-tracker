@@ -23,6 +23,7 @@ from .adapters.rbi import detail_from_page
 from .adapters.sebi import pdf_from_detail
 from .ingest import Ctx, SourceResult
 from .textx import html_text, pdf_text
+from .http import RobotsDisallowed, SharedHostBusy
 from .vendor.events_bot.fetch import FetchError
 from .vendor.events_bot.timeutil import IST
 
@@ -136,17 +137,31 @@ def fetch_shared_detail(ctx: Ctx, a: SharedAdapter, c: Candidate) -> tuple[Detai
     u = c.url
     if u.lower().endswith(".pdf"):
         return _pdf(ctx, a, u)
-    r = ctx.http.get(u, source=a.id, expect="html", conditional=False)
+    meta: dict = {}
+    try:
+        page = ctx.http.get(u, source=a.id, expect="html", conditional=False).content
+    except (FetchError, RobotsDisallowed, SharedHostBusy):
+        # Direct fetch failed (F-21): use the page bytes events_bot archived, if it kept them. Direct comes
+        # first because it is the fuller and fresher copy, the archive is the fallback.
+        arch = archived_by_url(ctx.db, u) if ctx.db is not None else None
+        if not arch:
+            raise
+        page = arch[0]
+        ctx.http.store.put(page)
+        meta = {"bytes_from": "events_bot"}
     if sid in ("sebi_circ", "sebi_pr"):
-        pdf = pdf_from_detail(r.content, u)
+        pdf = pdf_from_detail(page, u)
     elif sid in ("rbi_notif", "rbi_pr"):
-        pdf = detail_from_page(r.content, u).pdf_url
+        pdf = detail_from_page(page, u).pdf_url
     else:
         pdf = None
     if pdf:
-        return _pdf(ctx, a, pdf)
-    x = html_text(r.content)
-    return Detail(text=x.text, pages=1), None, None
+        try:
+            return _pdf(ctx, a, pdf)
+        except (FetchError, RobotsDisallowed, SharedHostBusy):
+            pass       # keep the page text rather than lose the item
+    x = html_text(page)
+    return Detail(text=x.text, pages=1, meta=meta), None, None
 
 
 def run_reuse(ctx: Ctx, sources: list[str] | None = None, since: date | None = None,
@@ -176,7 +191,10 @@ def run_reuse(ctx: Ctx, sources: list[str] | None = None, since: date | None = N
                 continue
             try:
                 d, sha, key = fetch_shared_detail(ctx, a, c)
-            except FetchError as e:
+            except SharedHostBusy:
+                r.deferred = True       # nothing archived either: try again next run, watermark not moved
+                break
+            except (FetchError, RobotsDisallowed) as e:
                 r.errors.append(f"{c.url}: {e}")
                 d, sha, key = None, None, None
             rec = a.build(c, d, sha, key)

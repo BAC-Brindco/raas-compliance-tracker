@@ -45,6 +45,9 @@ class HostRule:
     impersonate: bool = False
     shared: bool = False          # events_bot polls this host too
     user_agent: str | None = None  # declared UA for hosts that ask for one (sec.gov), never with contact details
+    # Operator decision (FLAGS F-21): this host answers every robots.txt request with an error page, so it
+    # publishes no readable rules. Unreadable then means "no rules" here. A readable robots.txt is still obeyed.
+    robots_unreadable_allow: bool = False
 
 
 def _ua(r: dict) -> str | None:
@@ -66,7 +69,8 @@ class HostPolicy:
             shared = bool(r.get("shared", False))
             gap = float(r.get("gap", pol.shared_gap if shared else pol.default_gap))
             pol.rules[host.lower()] = HostRule(gap=max(gap, 1.0), impersonate=bool(r.get("impersonate", False)),
-                                               shared=shared, user_agent=_ua(r))
+                                               shared=shared, user_agent=_ua(r),
+                                               robots_unreadable_allow=r.get("robots_unreadable") == "allow")
         return pol
 
     def rule(self, host: str) -> HostRule:
@@ -191,6 +195,9 @@ class Http:
                     self._robots[base] = f"robots.txt unreadable (HTTP {status})"
             except Exception as e:  # noqa: BLE001  httpx and curl_cffi raise different trees
                 self._robots[base] = f"robots.txt unreadable ({type(e).__name__})"
+            if isinstance(self._robots[base], str) and self._robots[base] != "allow" and rule.robots_unreadable_allow:
+                log.info("robots_unreadable_allowed", host=p.netloc, why=self._robots[base], flag="F-21")
+                self._robots[base] = "allow"
         rp = self._robots[base]
         if rp == "allow":
             return True
