@@ -74,6 +74,14 @@ class RbiYearListing(Adapter):
     def alias_ok(self, norm):
         return norm.startswith(("RBI/", "RBI AP DIR", "FEMA"))
 
+    def ref_for(self, c, d=None):
+        # A circular quotes the FEMA notification it implements ("notified vide Notification No. FEMA
+        # 401/2026-RB"). That number names another document, so it is an alias only of a FEMA notification.
+        n, raw, aliases = super().ref_for(c, d)
+        if not n.startswith("FEMA"):
+            aliases = [x for x in aliases if not x.startswith("FEMA")]
+        return n, raw, aliases
+
 
 class RbiFema(RbiYearListing):
     """A8: FEMA notifications (regulations and amendments). Ref: FEMA NNN(..)/YYYY-RB."""
