@@ -14,4 +14,4 @@ jobs:
       timeout: 150
       commands: |
         graph
-        notes build --limit ${{ inputs.limit || '30' }}
+        notes build --limit ${{ inputs.limit || '30' }} --budget-minutes 120

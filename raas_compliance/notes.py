@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import hashlib
 import re
+import sys
+import time
 from decimal import Decimal
 
 from .graph import _sentences
@@ -148,7 +150,9 @@ def build_for_record(db, llm, rec: dict, ents: list[dict]) -> dict:
     for et in [t for t in (rec.get("entity_type") or ["ALL"]) if t in ENTITY_TEXT]:
         user = f"Document: {rec['title']} ({rec['ref_norm']})\nEntity type: {ENTITY_TEXT[et]}\n\nPassages:\n{joined}"
         sha = hashlib.sha256(user.encode()).hexdigest()
-        ans = llm.ask("note_means_action", SYSTEM, user, SCHEMA, max_tokens=320)
+        # The schema allows 700 + 400 characters, about 300 tokens of text plus JSON. 320 cut answers off
+        # mid string, and llama-server then returned empty content (notes run of 11 Dec 2026).
+        ans = llm.ask("note_means_action", SYSTEM, user, SCHEMA, max_tokens=640)
         means, d1 = guard_text(guard, house_text(ans.get("means", "")))
         action, d2 = guard_text(guard, house_text(ans.get("action", "")))
         counts["dropped_sentences"] += len(d1) + len(d2)
@@ -168,11 +172,41 @@ def pending_records(db, limit: int) -> list[dict]:
     return [r for r in rows if (r["meta"] or {}).get("seed") or relevant(r["text"], r["title"])][:limit]
 
 
-def build(db, llm, limit: int = 30) -> dict:
+MAX_CONSECUTIVE_MODEL_FAILURES = 3
+
+
+def build(db, llm, limit: int = 30, budget_minutes: float = 0) -> dict:
+    """Notes for up to `limit` pending records.
+
+    A model failure on one record does not stop the run: that record's parts are removed again, so it
+    stays pending and is retried next run (answers already given are in llm_cache, so the retry is cheap).
+    Three failures in a row mean the model itself is down, and the run stops. `budget_minutes` stops
+    before the job timeout, leaving the rest for the next run.
+    """
+    from .vendor.events_bot.llm_client import LLMUnavailable
     ents = db.q("select * from entities")
-    total = {"records": 0, "parts": 0, "dropped_sentences": 0}
-    for rec in pending_records(db, limit):
-        c = build_for_record(db, llm, rec, ents)
+    total = {"records": 0, "parts": 0, "dropped_sentences": 0, "model_failures": 0, "deferred": 0}
+    deadline = time.monotonic() + 60 * budget_minutes if budget_minutes else None
+    streak = 0
+    pending = pending_records(db, limit)
+    for i, rec in enumerate(pending):
+        if deadline and time.monotonic() > deadline:
+            total["deferred"] = len(pending) - i
+            break
+        try:
+            c = build_for_record(db, llm, rec, ents)
+        except LLMUnavailable as e:
+            # pending_records only picks records with no notes, so every note of this ref is from this attempt
+            db.q("delete from notes where ref_norm = %s", (rec["ref_norm"],))
+            total["model_failures"] += 1
+            streak += 1
+            print(f"notes: model failed on {rec['ref_norm']}, left pending: {e}", file=sys.stderr)
+            if streak >= MAX_CONSECUTIVE_MODEL_FAILURES:
+                total["deferred"] = len(pending) - i - 1
+                print("notes: model failed three times in a row, stopping", file=sys.stderr)
+                break
+            continue
+        streak = 0
         total["records"] += 1
         total["parts"] += c["parts"]
         total["dropped_sentences"] += c["dropped_sentences"]

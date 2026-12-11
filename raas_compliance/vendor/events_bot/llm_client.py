@@ -78,7 +78,13 @@ class LLM:
         try:
             r = self.http.post(f"{self.cfg.base_url}/v1/chat/completions", json=body)
             r.raise_for_status()
-            out = json.loads(r.json()["choices"][0]["message"]["content"])
+            choice = r.json()["choices"][0]
+            content = choice["message"].get("content") or ""
+            try:
+                out = json.loads(content)
+            except ValueError as e:
+                raise LLMUnavailable(f"reply is not JSON (finish_reason={choice.get('finish_reason')}, "
+                                     f"{len(content)} chars): {content[:160]!r}") from e
         except (httpx.HTTPError, ValueError, KeyError) as e:
             raise LLMUnavailable(f"{type(e).__name__}: {e}"[:300]) from e
         ms = int((time.time() - t0) * 1000)

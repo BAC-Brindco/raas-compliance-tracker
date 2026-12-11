@@ -210,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("decision", nargs="?")
     n.add_argument("--comment")
     n.add_argument("--limit", type=int, default=30)
+    n.add_argument("--budget-minutes", type=float, default=0, help="stop starting new records after this long")
     d = sub.add_parser("digest")
     d.add_argument("--date")
     rc = sub.add_parser("reach")
@@ -267,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         from . import notes
         if a.action == "build":
             llm = _llm(s, db)
-            _summary([f"notes: {notes.build(db, llm, a.limit)}"
+            _summary([f"notes: {notes.build(db, llm, a.limit, a.budget_minutes)}"
                       + ("" if llm else " (no local model, interpretation parts skipped)")])
         elif a.action == "pending":
             for r in notes.pending_review(db):

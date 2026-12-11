@@ -12,5 +12,5 @@ Re-vendor by copying the same files and re-applying the changes listed here. Nev
 | base.py | events_bot/extract/base.py | none |
 | guard.py | events_bot/extract/guard.py | none |
 | dedupe.py | events_bot/core/dedupe.py | `Database` typed as `Any`. The tracker uses `normalise_url` and `normalise_title` only |
-| llm_client.py | events_bot/llm/client.py | cache table is `compliance.llm_cache` |
+| llm_client.py | events_bot/llm/client.py | cache table is `compliance.llm_cache`. A reply that is not JSON raises `LLMUnavailable` naming `finish_reason` and the first 160 characters |
 | certs/*.pem | events_bot/core/certs | none |

@@ -69,3 +69,8 @@ Committed as `09e9140` once the commit identity was set (F-13).
 - Document bytes go to the `compliance.blobs` table (`COMPLIANCE_STORAGE=db`). Watch the project's database size.
 - First daily run on GitHub against Supabase was cancelled at the 60 minute job limit (empty database, every item new). Added `--budget-minutes` (daily 40, weekly 65, monthly 90) and a progress line per source. The rerun passed in 36 minutes: 522 requests, IFSCA 184 new, NSE master circulars 13 new, OFAC 10 new, matrix 294 cells, no health alerts.
 - Scanned PDFs (F-16) were fetched again on every run because "complete" meant "has text". A record with archived bytes and no text layer now counts as complete.
+
+## 11 Dec 2026: cron-job.org triggers, notes fix
+
+- GitHub's schedule skipped the 10 Dec 20:30 IST daily run. cron-job.org now dispatches all five workflows at the minute (`tools/cronjob_setup.py`): daily 9055295, notes 9055296, weekly 9055298, monthly 9055300, digest 9055301. The GitHub schedules stay as a backup. The jobs use a token scoped to this repo, kept in the ignored `.env.cronjob-token`. A test dispatch of digest passed.
+- The first notes run with real records failed on its second model call: `max_tokens=320` cut the answer off and llama-server returned empty content. Now 640 tokens, a model failure leaves that record pending and the run goes on (stops after three in a row), `--budget-minutes 120`, and a non-JSON reply names its `finish_reason`. 173 tests pass.
